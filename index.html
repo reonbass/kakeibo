@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>家計簿アプリ</title>
+
+  <style>
+
+    *{
+      box-sizing: border-box;
+    }
+
+    body{
+      margin: 0;
+      padding: 20px;
+      background: #0f0f0f;
+      color: white;
+      font-family: sans-serif;
+    }
+
+    h1{
+      text-align: center;
+      color: #ff4655;
+      margin-bottom: 20px;
+    }
+
+    .container{
+      max-width: 500px;
+      margin: auto;
+    }
+
+    .card{
+      background: #1b1b1b;
+      padding: 20px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+
+    input{
+      width: 100%;
+      padding: 15px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 12px;
+      background: #2a2a2a;
+      color: white;
+      font-size: 16px;
+    }
+
+    button{
+      width: 100%;
+      padding: 15px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 12px;
+      background: #ff4655;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover{
+      opacity: 0.9;
+    }
+
+    .item{
+      background: #2a2a2a;
+      padding: 15px;
+      border-radius: 12px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .price{
+      color: #00ff99;
+      font-weight: bold;
+    }
+
+    #total{
+      text-align: center;
+      font-size: 28px;
+      margin-top: 20px;
+      color: #00ff99;
+      font-weight: bold;
+    }
+
+    .delete-btn{
+      background: #ff3333;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      color: white;
+      cursor: pointer;
+      width: auto;
+      margin-top: 0;
+    }
+
+    .file-input{
+      margin-top: 15px;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>家計簿アプリ</h1>
+
+    <div class="card">
+
+      <input
+        type="text"
+        id="name"
+        placeholder="何に使った？"
+      >
+
+      <input
+        type="number"
+        id="price"
+        placeholder="金額"
+      >
+
+      <button onclick="addExpense()">
+        追加
+      </button>
+
+      <input
+        type="file"
+        id="csvFile"
+        class="file-input"
+      >
+
+    </div>
+
+    <div id="list"></div>
+
+    <div id="total">
+      合計: 0円
+    </div>
+
+  </div>
+
+  <script>
+
+    let total = 0;
+
+    let expenses = [];
+
+    // 保存データ読み込み
+    loadExpenses();
+
+    // 手入力追加
+    function addExpense(){
+
+      const name =
+        document.getElementById("name").value;
+
+      const price =
+        Number(document.getElementById("price").value);
+
+      if(!name || !price){
+        alert("入力して！");
+        return;
+      }
+
+      const expense = {
+        name: name,
+        price: price
+      };
+
+      expenses.push(expense);
+
+      saveExpenses();
+
+      renderExpenses();
+
+      document.getElementById("name").value = "";
+      document.getElementById("price").value = "";
+
+    }
+
+    // 表示更新
+    function renderExpenses(){
+
+      const list =
+        document.getElementById("list");
+
+      list.innerHTML = "";
+
+      total = 0;
+
+      expenses.forEach((expense, index) => {
+
+        total += expense.price;
+
+        const item =
+          document.createElement("div");
+
+        item.className = "item";
+
+        item.innerHTML = `
+          <div>
+            <div>${expense.name}</div>
+            <div class="price">
+              ${expense.price}円
+            </div>
+          </div>
+
+          <button
+            class="delete-btn"
+            onclick="deleteExpense(${index})"
+          >
+            削除
+          </button>
+        `;
+
+        list.appendChild(item);
+
+      });
+
+      document.getElementById("total")
+        .textContent =
+        `合計: ${total}円`;
+
+    }
+
+    // 削除
+    function deleteExpense(index){
+
+      expenses.splice(index, 1);
+
+      saveExpenses();
+
+      renderExpenses();
+
+    }
+
+    // 保存
+    function saveExpenses(){
+
+      localStorage.setItem(
+        "expenses",
+        JSON.stringify(expenses)
+      );
+
+    }
+
+    // 読み込み
+    function loadExpenses(){
+
+      const saved =
+        localStorage.getItem("expenses");
+
+      if(saved){
+
+        expenses = JSON.parse(saved);
+
+        renderExpenses();
+
+      }
+
+    }
+
+    // CSV読み込み
+    document
+      .getElementById("csvFile")
+      .addEventListener("change", function(event){
+
+        const file =
+          event.target.files[0];
+
+        if(!file) return;
+
+        const reader =
+          new FileReader();
+
+        reader.onload = function(e){
+
+          const text = e.target.result;
+
+          const lines = text.split("\n");
+
+          lines.forEach(line => {
+
+            const data = line.split(",");
+
+            const name = data[1];
+
+            const price =
+              Number(data[2]);
+
+            if(!name || !price) return;
+
+            expenses.push({
+              name: name,
+              price: price
+            });
+
+          });
+
+          saveExpenses();
+
+          renderExpenses();
+
+        };
+
+        reader.readAsText(file);
+
+      });
+
+  </script>
+
+</body>
+</html>
